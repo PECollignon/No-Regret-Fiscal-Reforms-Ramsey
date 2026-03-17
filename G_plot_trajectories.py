@@ -1,18 +1,29 @@
 import numpy as np
-import B_econparameters as p
+
 import matplotlib.pyplot as plt
-from C_functions import interp_bilinear
-import C_functions as f
+
+import B_functions as f
+from B_functions import interp_bilinear
+
+import C_econparameters as p
+
+from PyPDF2 import PdfWriter
 
 # Persistent figure and axes for plot_trajectories (reused across calls)
-_trajectory_fig = None
-_trajectory_axes = None
-
+fig_11 = None
+fig_12 = None
+fig_13 = None
+fig_14 = None
+fig_15 = None
+fig_16 = None
+fig_17 = None
+fig_18 = None
 
 
 def compute_trajectories(
     K_initial,
     A_initial,
+    C_minus_one,
     Shock_trajectory,
 
     n_K_grid,
@@ -39,9 +50,9 @@ def compute_trajectories(
     best_i_C_H,
     best_i_L_H,
     best_i_G_H,
-    best_i_A_Change_Toward_Low_H
+    best_i_A_Change_Toward_Low_H,
 
-) -> None:
+) :
 
     T_max = len(Shock_trajectory)
 
@@ -57,6 +68,16 @@ def compute_trajectories(
 
     Value_of_debt_trajectory = np.zeros(T_max)
     tax_labor_trajectory = np.zeros(T_max)
+
+
+    tax_capital_trajectory = np.zeros(T_max)
+    
+    
+    Inherited_A_Change_trajectory = np.zeros(T_max)
+    tax_debt_trajectory = np.zeros(T_max)
+
+
+    
 
     for t in range(T_max):
         if Shock_trajectory[t] == "Low":
@@ -94,6 +115,8 @@ def compute_trajectories(
         tax_labor_trajectory[t] = f.tax_rate_labour_income(K_trajectory[t], C_trajectory[t], L_trajectory[t], p.alpha, p.sigma, p.kappa, p.psi)
         Value_of_debt_trajectory[t] = f.Value_of_debt(A_trajectory[t], K_trajectory[t], C_trajectory[t], L_trajectory[t], p.sigma, p.alpha, p.delta)
 
+
+
         if t < T_max-1:
             K_trajectory[t+1] = f.production(K_trajectory[t], L_trajectory[t], p.alpha, p.delta) - C_trajectory[t] - G_trajectory[t]
 
@@ -112,7 +135,33 @@ def compute_trajectories(
          
 
 
-    return K_trajectory, A_trajectory, C_trajectory, L_trajectory, G_trajectory, A_Change_Toward_Low_trajectory,Value_of_debt_trajectory, tax_labor_trajectory
+
+        if t==0:
+            tax_capital_trajectory[t] = f.tax_rate_capital(K_trajectory[t],L_trajectory[t],C_minus_one,C_trajectory[t],p.sigma,p.alpha,p.delta,p.beta)
+        else:
+            tax_capital_trajectory[t] = f.tax_rate_capital(K_trajectory[t],L_trajectory[t],C_trajectory[t-1],C_trajectory[t],p.sigma,p.alpha,p.delta,p.beta)
+
+
+        if t==0:
+            Inherited_A_Change_trajectory[0] = 0
+        else:
+            if Shock_trajectory[t-1] == "Low" and Shock_trajectory[t] == "Low":
+                Inherited_A_Change_trajectory[t] = A_Change_Toward_Low_trajectory[t-1]/p.p_LL
+            elif Shock_trajectory[t-1] == "High" and Shock_trajectory[t] == "Low":
+                Inherited_A_Change_trajectory[t] = A_Change_Toward_Low_trajectory[t-1]/p.p_HL
+            elif Shock_trajectory[t-1] == "Low" and Shock_trajectory[t] == "High":
+                Inherited_A_Change_trajectory[t] = - A_Change_Toward_Low_trajectory[t-1]/p.p_LH
+            elif Shock_trajectory[t-1] == "High" and Shock_trajectory[t] == "High":
+                Inherited_A_Change_trajectory[t] = - A_Change_Toward_Low_trajectory[t-1]/p.p_HH
+             
+        if t==0:
+            tax_debt_trajectory[t] = (  A_trajectory[t] * ( 1-C_minus_one**(-p.sigma)*C_trajectory[t]**p.sigma   )   -  Inherited_A_Change_trajectory[t]  )   / (   A_trajectory[t] - Inherited_A_Change_trajectory[t]    ) 
+
+        else:
+            tax_debt_trajectory[t] = (  A_trajectory[t] * ( 1-C_trajectory[t-1]**(-p.sigma)*C_trajectory[t]**p.sigma   )  -  Inherited_A_Change_trajectory[t]  )   / (   A_trajectory[t] - Inherited_A_Change_trajectory[t]    ) 
+
+    return K_trajectory, A_trajectory, C_trajectory, L_trajectory, G_trajectory, A_Change_Toward_Low_trajectory, \
+        Value_of_debt_trajectory, tax_labor_trajectory, tax_capital_trajectory, tax_debt_trajectory
 
 
 def plot_trajectories(
@@ -133,98 +182,98 @@ def plot_trajectories(
     G_trajectory,
     A_Change_Toward_Low_trajectory,
     Value_of_debt_trajectory,
-    tax_labor_trajectory
+    tax_labor_trajectory,
+    tax_capital_trajectory,
+    tax_debt_trajectory
 ) -> None:
 
 
-    global _trajectory_fig, _trajectory_axes
+    global fig_11, fig_12, fig_13, fig_14, fig_15, fig_16, fig_17, fig_18
 
     T_max = len(K_trajectory)
     T = np.arange(T_max)
 
-    # Create figure and axes only on first call (or if figure was closed)
-    if _trajectory_fig is None or not plt.fignum_exists(_trajectory_fig.number):
-        _trajectory_fig = plt.figure(5, figsize=(8, 10))
-        _trajectory_axes = _trajectory_fig.subplots(3, 2, sharex=True)
+    List_of_figures = [ \
+        [11, fig_11, "Capital","K", K_trajectory, K_SS, "brown", "lower right"],\
+        [12, fig_12, "Net-of-tax debt","B", Value_of_debt_trajectory, B_SS, "black", "lower center"],\
+        [13, fig_13, "Consumption","C", C_trajectory, C_SS, "red", "lower right"],\
+        [14, fig_14, "Labor","L", L_trajectory, L_SS, "blue", "upper right"],\
+        [15, fig_15, "Government spending ","G", G_trajectory, G_SS, "green", "upper right"],\
+        [16, fig_16, "Labor tax rate","Labor tax", tax_labor_trajectory, tax_labor_SS, "blue", "lower left"],\
+        [17, fig_17, "Capital tax rate","Capital tax", tax_capital_trajectory, 0, "brown", "upper right"], \
+        [18, fig_18, "Debt tax rate","Debt tax", tax_debt_trajectory, 0, "black", "upper right"]
+        ]
 
-        # Set labels and titles once
-        _trajectory_axes[0, 0].set_ylabel("K")
-        _trajectory_axes[0, 0].set_xlabel("Time")
-        _trajectory_axes[0, 0].set_title("Capital")
+    for num_figure, figure, title, label, trajectory, steady_state, color, loc_legend in List_of_figures:
 
-        _trajectory_axes[0, 1].set_ylabel("Value of debt")
-        _trajectory_axes[0, 1].set_xlabel("Time")
-        _trajectory_axes[0, 1].set_title("Value of debt")
+        # Get or create the figure, and ensure it has an Axes.
+        if not plt.fignum_exists(num_figure):
+            figure = plt.figure(num_figure, figsize=(20,4))
+        else:
+            figure = plt.figure(num_figure)
 
-        _trajectory_axes[1, 0].set_ylabel("Level")
-        _trajectory_axes[1, 0].set_xlabel("Time")
-        _trajectory_axes[1, 0].set_title("Consumption")
+        if len(figure.axes) == 0:
+            ax = figure.add_subplot(111)
+            ax.tick_params(axis='both',labelsize=25)   
+            # ax.set_ylabel(label, fontsize=25)
+            ax.set_xlabel("Years", fontsize=25)
+            # ax.set_title(title, fontsize=30)
 
-        _trajectory_axes[1, 1].set_ylabel("Level")
-        _trajectory_axes[1, 1].set_xlabel("Time")
-        _trajectory_axes[1, 1].set_title("Labor")
-
-        _trajectory_axes[2, 0].set_ylabel("Level")
-        _trajectory_axes[2, 0].set_xlabel("Time")
-        _trajectory_axes[2, 0].set_title("Government")
-
-        _trajectory_axes[2, 1].set_ylabel("Level")
-        _trajectory_axes[2, 1].set_xlabel("Time")
-        _trajectory_axes[2, 1].set_title("Tax rate on labor income")
-
-    fig = _trajectory_fig
-    axes = _trajectory_axes
-
-    # Plot steady-state reference lines only on first call (no axes children yet)
-    if len(axes[0, 0].get_lines()) == 0:
-        axes[0, 0].plot(T, K_SS * np.ones(T_max), linestyle="--", label="K_SS", linewidth=0.8, alpha=0.7, color="black")
-        axes[0, 1].plot(T, B_SS * np.ones(T_max), linestyle="--", label="B_SS", linewidth=0.8, alpha=0.7, color="black")
-        axes[1, 0].plot(T, C_SS * np.ones(T_max), linestyle="--", label="C_SS", linewidth=0.8, alpha=0.7, color="red")
-        axes[1, 1].plot(T, L_SS * np.ones(T_max), linestyle="--", label="L_SS", linewidth=0.8, alpha=0.7, color="blue")
-        axes[2, 0].plot(T, G_SS * np.ones(T_max), linestyle="--", label="G_SS", linewidth=0.8, alpha=0.7, color="green")
-        axes[2, 1].plot(T, tax_labor_SS * np.ones(T_max), linestyle="--", label="tax_labor_SS", linewidth=0.8, alpha=0.7, color="black")
-
-    # Add new trajectory curves (every call)
-
-    # Plot trajectory curves (every call)
-
-
-
-    
-    print(ContingentOrNoRegret)
-    if ContingentOrNoRegret == "Contingent":
-        axes[0, 0].plot(T, K_trajectory, label="K Contingent", marker="s", markersize=6, fillstyle="none", color="black", linestyle="None")
-        axes[0, 1].plot(T, Value_of_debt_trajectory, label="B Contingent", color="black", marker="s", markersize=6, fillstyle="none", linestyle="None")
-        axes[1, 0].plot(T, C_trajectory, label="C Contingent", color="red", marker="s", markersize=6, fillstyle="none", linestyle="None")
-        axes[1, 1].plot(T, L_trajectory, label="L Contingent", color="blue", marker="s", markersize=6, fillstyle="none", linestyle="None")
-        axes[2, 0].plot(T, G_trajectory, label="G Contingent", color="green", marker="s", markersize=6, fillstyle="none", linestyle="None")
-        axes[2, 1].plot(T, tax_labor_trajectory, label="tax_labor Contingent", color="black", marker="s", markersize=6, fillstyle="none", linestyle="None")
-    if ContingentOrNoRegret == "No Regret":
-        axes[0, 0].plot(T, K_trajectory, label="K No Regret", marker="x", markersize=6, color="black", linestyle="None")
-        axes[0, 1].plot(T, Value_of_debt_trajectory, label="B No Regret", color="black", marker="x", markersize=6, linestyle="None")
-        axes[1, 0].plot(T, C_trajectory, label="C No Regret", color="red", marker="x", markersize=6, linestyle="None")
-        axes[1, 1].plot(T, L_trajectory, label="L No Regret", color="blue", marker="x", markersize=6, linestyle="None")
-        axes[2, 0].plot(T, G_trajectory, label="G No Regret", color="green", marker="x", markersize=6, linestyle="None")
-        axes[2, 1].plot(T, tax_labor_trajectory, label="tax_labor No Regret", color="black", marker="x", markersize=6, linestyle="None")
-
-
-
-    for i in range(3):
-        for j in range(2):
-            ax_k = axes[i, j]
-    # Uniform grey bands for "High" periods, 0.5 wider on both sides ([t-0.5, t+0.5])
+            # Uniform grey bands for "High" periods, 0.5 wider on both sides ([t-0.5, t+0.5])
             for t in range(T_max):
                 if Shock_trajectory[t] == "High":
-                    ax_k.axvspan(t - 0.5, t + 0.5, facecolor='gray', alpha=0.3)
+                    ax.axvspan(t - 0.5, t + 0.5, facecolor="gray", alpha=0.3)
+        else:
+            ax = figure.axes[0]
 
-   
+        # Plot steady-state reference lines only on first call (no axes children yet)
+        if len(ax.get_lines()) == 0:
+            ax.plot(
+                T,
+                steady_state * np.ones(T_max),
+                linestyle="--",
+                label=label + " unshocked steady-state",
+                linewidth=0.8,
+                alpha=0.7,
+                color="black",
+                # fontsize=25
+            )
 
-    
-    axes[0, 0].legend()
-    axes[0, 1].legend()
-    axes[1, 0].legend()
-    axes[1, 1].legend()
-    axes[2, 0].legend()
-    axes[2, 1].legend()
+        if ContingentOrNoRegret == "Contingent":
+            ax.plot(
+                T,
+                trajectory,
+                label=label + " Contingent",
+                marker="s",
+                markersize=15,
+                fillstyle="none",
+                color=color,
+                linestyle="None",
+            )
 
-    plt.tight_layout()
+        if ContingentOrNoRegret == "No Regret":
+            ax.plot(
+                T,
+                trajectory,
+                label=label + " No Regret",
+                marker="x",
+                markersize=15,
+                color=color,
+                linestyle="None",
+            )
+
+
+
+#%%
+
+# #%%
+        ax.legend(fontsize=20,framealpha=1,loc=loc_legend)
+        plt.tight_layout()
+
+
+        
+        #############  SAVE FIGURES IN PDF 
+        pdf_merger = PdfWriter()
+        plt.savefig("ZZ_"+label+".pdf",format="pdf")
+        pdf_merger.append("ZZ_"+label+".pdf")
+        pdf_merger.close()

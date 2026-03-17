@@ -1,9 +1,9 @@
 import numpy as np
 import os
 
-import B_econparameters as p
-import C_functions as f
 
+import B_functions as f
+import C_econparameters as p
 
 def load_or_create_initial_solutions(
 
@@ -22,8 +22,7 @@ def load_or_create_initial_solutions(
     G_grid,
     A_Change_Toward_Low_grid,
     
-    # Y_grid,
-    # A_plus_grid,
+
 ):
     """
     Initialize or load V_grid and policy indices, and ensure they are feasible
@@ -77,171 +76,206 @@ def load_or_create_initial_solutions(
 
     if not loaded:
 
+        V_grid_L = np.zeros((n_K_grid, n_A_grid))
+        best_i_C_L = np.zeros((n_K_grid, n_A_grid), dtype=int)
+        best_i_L_L = np.zeros((n_K_grid, n_A_grid), dtype=int)
+        best_i_G_L = np.zeros((n_K_grid, n_A_grid), dtype=int)
+        best_i_A_Change_Toward_Low_L = np.zeros((n_K_grid, n_A_grid), dtype=int)
 
-        V_grid_L = (
-            np.ones((n_K_grid, n_A_grid))
-            * f.utility(
-                p.C_SS,
-                p.L_SS,
-                p.G_SS,
-                p.sigma,
-                p.kappa,
-                p.psi,
-                p.theta_SS,
-                p.xi,
-            )
-            / (1 - p.beta)
-        )
-
-        i_C_SS = int(np.argmin(np.abs(C_grid - p.C_SS)))
-        i_L_SS = int(np.argmin(np.abs(L_grid - p.L_SS)))
-        # i_L_SS =0
-        i_G_SS = int(np.argmin(np.abs(G_grid - p.G_SS)))
-        # i_G_SS =0
-        i_A_Change_Toward_Low_SS = int(np.argmin(np.abs(A_Change_Toward_Low_grid - 0.)))
-        
-        best_i_C_L = np.full((n_K_grid, n_A_grid), i_C_SS, dtype=int)
-        best_i_L_L = np.full((n_K_grid, n_A_grid), i_L_SS, dtype=int)
-        best_i_G_L = np.full((n_K_grid, n_A_grid), i_G_SS, dtype=int)
-        best_i_A_Change_Toward_Low_L = np.full((n_K_grid, n_A_grid), i_A_Change_Toward_Low_SS, dtype=int)
+        V_grid_H = np.zeros((n_K_grid, n_A_grid))
+        best_i_C_H = np.zeros((n_K_grid, n_A_grid), dtype=int)
+        best_i_L_H = np.zeros((n_K_grid, n_A_grid), dtype=int)
+        best_i_G_H = np.zeros((n_K_grid, n_A_grid), dtype=int)
+        best_i_A_Change_Toward_Low_H = np.zeros((n_K_grid, n_A_grid), dtype=int)        
 
 
         for i_K, K in enumerate(K_grid):
             for i_A, A in enumerate(A_grid):
-                i_C = best_i_C_L[i_K, i_A]
-                i_L = best_i_L_L[i_K, i_A]
-                i_G = best_i_G_L[i_K, i_A]
+                C, L, G = p.maximize_static_utility_same_KA(K, A)
+                # print("C, L, G", C, L, G)
+
+                V_grid_L[i_K, i_A] = f.utility(C, L, G, p.sigma, p.kappa, p.psi, p.theta_SS, p.xi)/(1-p.beta)
+                best_i_C_L[i_K, i_A] = int(np.argmin(np.abs(C_grid - C)))
+                best_i_L_L[i_K, i_A] = int(np.argmin(np.abs(L_grid - L)))
+                best_i_G_L[i_K, i_A] = int(np.argmin(np.abs(G_grid - G)))
+                best_i_A_Change_Toward_Low_L[i_K, i_A] = int(np.argmin(np.abs(A_Change_Toward_Low_grid - 0.)))
+
+                V_grid_H[i_K, i_A] = f.utility(C, L, G, p.sigma, p.kappa, p.psi, p.theta_SS, p.xi)/(1-p.beta)
+                best_i_C_H[i_K, i_A] = int(np.argmin(np.abs(C_grid - C)))
+                best_i_L_H[i_K, i_A] = int(np.argmin(np.abs(L_grid - L)))
+                best_i_G_H[i_K, i_A] = int(np.argmin(np.abs(G_grid - G)))
+                best_i_A_Change_Toward_Low_H[i_K, i_A] = int(np.argmin(np.abs(A_Change_Toward_Low_grid - 0.)))
 
 
-                C = C_grid[i_C]
-                L = L_grid[i_L]
-                G = G_grid[i_G]
 
-                # Y = Y_grid[i_K, i_L]
-                Y = f.production(K, L, p.alpha, p.delta)
+
+        # V_grid_L = (
+        #     np.ones((n_K_grid, n_A_grid))
+        #     * f.utility(
+        #         p.C_SS,
+        #         p.L_SS,
+        #         p.G_SS,
+        #         p.sigma,
+        #         p.kappa,
+        #         p.psi,
+        #         p.theta_SS,
+        #         p.xi,
+        #     )
+        #     / (1 - p.beta)
+        # )
+
+        # i_C_SS = int(np.argmin(np.abs(C_grid - p.C_SS)))
+        # i_L_SS = int(np.argmin(np.abs(L_grid - p.L_SS)))
+        # # i_L_SS =0
+        # i_G_SS = int(np.argmin(np.abs(G_grid - p.G_SS)))
+        # # i_G_SS =0
+        # i_A_Change_Toward_Low_SS = int(np.argmin(np.abs(A_Change_Toward_Low_grid - 0.)))
+        
+        # print("load or create initial solutions: i_C_SS, i_L_SS, i_G_SS, i_A_Change_Toward_Low_SS", i_C_SS, i_L_SS, i_G_SS, i_A_Change_Toward_Low_SS)
+
+
+        # best_i_C_L = np.full((n_K_grid, n_A_grid), i_C_SS, dtype=int)
+        # best_i_L_L = np.full((n_K_grid, n_A_grid), i_L_SS, dtype=int)
+        # best_i_G_L = np.full((n_K_grid, n_A_grid), i_G_SS, dtype=int)
+        # best_i_A_Change_Toward_Low_L = np.full((n_K_grid, n_A_grid), i_A_Change_Toward_Low_SS, dtype=int)
+
+
+        # for i_K, K in enumerate(K_grid):
+        #     for i_A, A in enumerate(A_grid):
+        #         i_C = best_i_C_L[i_K, i_A]
+        #         i_L = best_i_L_L[i_K, i_A]
+        #         i_G = best_i_G_L[i_K, i_A]
+
+
+        #         C = C_grid[i_C]
+        #         L = L_grid[i_L]
+        #         G = G_grid[i_G]
+
+        #         # Y = Y_grid[i_K, i_L]
+        #         Y = f.production(K, L, p.alpha, p.delta)
                 
 
-                K_plus = Y - C - G
-                # A_plus = A_plus_grid[i_A, i_C, i_L]
-                A_plus = f.A_plus(A, C, L, p.sigma, p.kappa, p.psi, p.beta)
+        #         K_plus = Y - C - G
+        #         # A_plus = A_plus_grid[i_A, i_C, i_L]
+        #         A_plus = f.A_plus(A, C, L, p.sigma, p.kappa, p.psi, p.beta)
 
-                max_tries = 100
-                tries = 0
-                while not (
-                    A_plus <= A_grid[n_A_grid - 1]
-                    and A_plus >= A_grid[0]
-                    and K_plus <= K_grid[n_K_grid - 1]
-                    and K_plus >= K_grid[0]
-                ) and tries <= max_tries:
-                    tries += 1
-                    i_C = np.random.randint(0, n_C_grid)
-                    C = C_grid[i_C]
-                    i_L = np.random.randint(0, n_L_grid)
-                    L = L_grid[i_L]
-                    i_G = np.random.randint(0, n_G_grid)
-                    G = G_grid[i_G]
+        #         max_tries = 10000
+        #         tries = 0
+        #         while not (
+        #             A_plus <= A_grid[n_A_grid - 1]
+        #             and A_plus >= A_grid[0]
+        #             and K_plus <= K_grid[n_K_grid - 1]
+        #             and K_plus >= K_grid[0]
+        #         ) and tries <= max_tries:
+        #             tries += 1
+        #             i_C = np.random.randint(0, n_C_grid)
+        #             C = C_grid[i_C]
+        #             i_L = np.random.randint(0, n_L_grid)
+        #             L = L_grid[i_L]
+        #             i_G = np.random.randint(0, n_G_grid)
+        #             G = G_grid[i_G]
 
-                    # Y = Y_grid[i_K, i_L]
-                    Y = f.production(K, L, p.alpha, p.delta)
+        #             # Y = Y_grid[i_K, i_L]
+        #             Y = f.production(K, L, p.alpha, p.delta)
                     
-                    K_plus = Y - C - G
-                    # A_plus = A_plus_grid[i_A, i_C, i_L]
-                    A_plus = f.A_plus(A, C, L, p.sigma, p.kappa, p.psi, p.beta)
+        #             K_plus = Y - C - G
+        #             # A_plus = A_plus_grid[i_A, i_C, i_L]
+        #             A_plus = f.A_plus(A, C, L, p.sigma, p.kappa, p.psi, p.beta)
 
-                    if (
-                        A_plus <= A_grid[n_A_grid - 1]
-                        and A_plus >= A_grid[0]
-                        and K_plus <= K_grid[n_K_grid - 1]
-                        and K_plus >= K_grid[0]
-                    ):
-                        best_i_C_L[i_K, i_A] = i_C
-                        best_i_L_L[i_K, i_A] = i_L
-                        best_i_G_L[i_K, i_A] = i_G
+        #             if (
+        #                 A_plus <= A_grid[n_A_grid - 1]
+        #                 and A_plus >= A_grid[0]
+        #                 and K_plus <= K_grid[n_K_grid - 1]
+        #                 and K_plus >= K_grid[0]
+        #             ):
+        #                 best_i_C_L[i_K, i_A] = i_C
+        #                 best_i_L_L[i_K, i_A] = i_L
+        #                 best_i_G_L[i_K, i_A] = i_G
 
-                    if tries == max_tries:
-                        print("max tries")
+        #             if tries == max_tries:
+        #                 print("max tries")
 
-        V_grid_H = (
-            np.ones((n_K_grid, n_A_grid))
-            * f.utility(
-                p.C_SS,
-                p.L_SS,
-                p.G_SS,
-                p.sigma,
-                p.kappa,
-                p.psi,
-                p.theta_SS,
-                p.xi,
-            )
-            / (1 - p.beta)
-        )
+        # V_grid_H = (
+        #     np.ones((n_K_grid, n_A_grid))
+        #     * f.utility(
+        #         p.C_SS,
+        #         p.L_SS,
+        #         p.G_SS,
+        #         p.sigma,
+        #         p.kappa,
+        #         p.psi,
+        #         p.theta_SS,
+        #         p.xi,
+        #     )
+        #     / (1 - p.beta)
+        # )
 
-        i_C_SS = int(np.argmin(np.abs(C_grid - p.C_SS)))
-        i_L_SS = int(np.argmin(np.abs(L_grid - p.L_SS)))
-        # i_L_SS =0
-        i_G_SS = int(np.argmin(np.abs(G_grid - p.G_SS)))
-        # i_G_SS =0
+        # i_C_SS = int(np.argmin(np.abs(C_grid - p.C_SS)))
+        # i_L_SS = int(np.argmin(np.abs(L_grid - p.L_SS)))
+        # # i_L_SS =0
+        # i_G_SS = int(np.argmin(np.abs(G_grid - p.G_SS)))
+        # # i_G_SS =0
         
-        i_A_Change_Toward_Low_SS = int(np.argmin(np.abs(A_Change_Toward_Low_grid - 0.)))
+        # i_A_Change_Toward_Low_SS = int(np.argmin(np.abs(A_Change_Toward_Low_grid - 0.)))
 
         
-        best_i_C_H = np.full((n_K_grid, n_A_grid), i_C_SS, dtype=int)
-        best_i_L_H = np.full((n_K_grid, n_A_grid), i_L_SS, dtype=int)
-        best_i_G_H = np.full((n_K_grid, n_A_grid), i_G_SS, dtype=int)
-        best_i_A_Change_Toward_Low_H = np.full((n_K_grid, n_A_grid), i_A_Change_Toward_Low_SS, dtype=int)
+        # best_i_C_H = np.full((n_K_grid, n_A_grid), i_C_SS, dtype=int)
+        # best_i_L_H = np.full((n_K_grid, n_A_grid), i_L_SS, dtype=int)
+        # best_i_G_H = np.full((n_K_grid, n_A_grid), i_G_SS, dtype=int)
+        # best_i_A_Change_Toward_Low_H = np.full((n_K_grid, n_A_grid), i_A_Change_Toward_Low_SS, dtype=int)
 
 
-        for i_K, K in enumerate(K_grid):
-            for i_A, A in enumerate(A_grid):
-                i_C = best_i_C_H[i_K, i_A]
-                i_L = best_i_L_H[i_K, i_A]
-                i_G = best_i_G_H[i_K, i_A]
+        # for i_K, K in enumerate(K_grid):
+        #     for i_A, A in enumerate(A_grid):
+        #         i_C = best_i_C_H[i_K, i_A]
+        #         i_L = best_i_L_H[i_K, i_A]
+        #         i_G = best_i_G_H[i_K, i_A]
 
 
-                C = C_grid[i_C]
-                L = L_grid[i_L]
-                G = G_grid[i_G]
+        #         C = C_grid[i_C]
+        #         L = L_grid[i_L]
+        #         G = G_grid[i_G]
 
-                # Y = Y_grid[i_K, i_L]
-                Y = f.production(K, L, p.alpha, p.delta)
-                K_plus = Y - C - G
-                # A_plus = A_plus_grid[i_A, i_C, i_L]
-                A_plus = f.A_plus(A, C, L, p.sigma, p.kappa, p.psi, p.beta)
+        #         # Y = Y_grid[i_K, i_L]
+        #         Y = f.production(K, L, p.alpha, p.delta)
+        #         K_plus = Y - C - G
+        #         # A_plus = A_plus_grid[i_A, i_C, i_L]
+        #         A_plus = f.A_plus(A, C, L, p.sigma, p.kappa, p.psi, p.beta)
 
-                max_tries = 100
-                tries = 0
-                while not (
-                    A_plus <= A_grid[n_A_grid - 1]
-                    and A_plus >= A_grid[0]
-                    and K_plus <= K_grid[n_K_grid - 1]
-                    and K_plus >= K_grid[0]
-                ) and tries <= max_tries:
-                    tries += 1
-                    i_C = np.random.randint(0, n_C_grid)
-                    C = C_grid[i_C]
-                    i_L = np.random.randint(0, n_L_grid)
-                    L = L_grid[i_L]
-                    i_G = np.random.randint(0, n_G_grid)
-                    G = G_grid[i_G]
+        #         max_tries = 10000
+        #         tries = 0
+        #         while not (
+        #             A_plus <= A_grid[n_A_grid - 1]
+        #             and A_plus >= A_grid[0]
+        #             and K_plus <= K_grid[n_K_grid - 1]
+        #             and K_plus >= K_grid[0]
+        #         ) and tries <= max_tries:
+        #             tries += 1
+        #             i_C = np.random.randint(0, n_C_grid)
+        #             C = C_grid[i_C]
+        #             i_L = np.random.randint(0, n_L_grid)
+        #             L = L_grid[i_L]
+        #             i_G = np.random.randint(0, n_G_grid)
+        #             G = G_grid[i_G]
 
-                    # Y = Y_grid[i_K, i_L]    
-                    Y = f.production(K, L, p.alpha, p.delta)    
-                    K_plus = Y - C - G
-                    # A_plus = A_plus_grid[i_A, i_C, i_L]
-                    A_plus = f.A_plus(A, C, L, p.sigma, p.kappa, p.psi, p.beta)
+        #             # Y = Y_grid[i_K, i_L]    
+        #             Y = f.production(K, L, p.alpha, p.delta)    
+        #             K_plus = Y - C - G
+        #             # A_plus = A_plus_grid[i_A, i_C, i_L]
+        #             A_plus = f.A_plus(A, C, L, p.sigma, p.kappa, p.psi, p.beta)
 
-                    if (
-                        A_plus <= A_grid[n_A_grid - 1]
-                        and A_plus >= A_grid[0]
-                        and K_plus <= K_grid[n_K_grid - 1]
-                        and K_plus >= K_grid[0]
-                    ):
-                        best_i_C_H[i_K, i_A] = i_C
-                        best_i_L_H[i_K, i_A] = i_L
-                        best_i_G_H[i_K, i_A] = i_G
+        #             if (
+        #                 A_plus <= A_grid[n_A_grid - 1]
+        #                 and A_plus >= A_grid[0]
+        #                 and K_plus <= K_grid[n_K_grid - 1]
+        #                 and K_plus >= K_grid[0]
+        #             ):
+        #                 best_i_C_H[i_K, i_A] = i_C
+        #                 best_i_L_H[i_K, i_A] = i_L
+        #                 best_i_G_H[i_K, i_A] = i_G
 
-                    if tries == max_tries:
-                        print("max tries")
+        #             if tries == max_tries:
+        #                 print("max tries")
 
                 
 

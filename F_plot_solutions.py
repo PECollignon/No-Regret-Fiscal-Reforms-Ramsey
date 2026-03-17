@@ -1,8 +1,9 @@
 import numpy as np
 import matplotlib.pyplot as plt
 
-import B_econparameters as p
-import C_functions as f
+import B_functions as f
+import C_econparameters as p
+
 
 
 def plot_graphs_of_solutions(

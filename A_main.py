@@ -3,33 +3,34 @@ import numba
 import numpy as np
 import matplotlib.pyplot as plt
 
-import B_econparameters as p
-import C_functions as f
+import B_functions as f
+import C_econparameters as p
 from D_load_or_create_initial_solutions import load_or_create_initial_solutions
 from E_update_functions import Bellman_loops
 from F_plot_solutions import plot_graphs_of_solutions
 from G_plot_trajectories import compute_trajectories, plot_trajectories
 
 plt.close()
-
 # Grid sizes
-n_K_grid = 55
-n_A_grid = 1057
+n_K_grid = 51
+n_A_grid = 1001
 
-n_C_grid = 2001
-n_L_grid = 2001         
-n_G_grid = 2001   
-n_A_Change_Toward_Low_grid = 20001   
+n_C_grid = 1001
+n_L_grid = 1001        
+n_G_grid = 1001   
+n_A_Change_Toward_Low_grid = 1001  
 
 # Iterations
-n_it = 10000
+n_it = 10001
 n_it_V = 1000
 
 
 Shock_trajectory = np.concatenate([np.full(6, "Low"), np.full(4, "High"), np.full(21, "Low")])
-# Shock_trajectory = np.full(20, "Low")
+
 K_initial = p.K_SS
 A_initial = p.A_SS
+C_minus_one = p.C_SS
+
 
 DoBellmanloops = True
 # DoBellmanloops = False    
@@ -42,32 +43,21 @@ DoGraphTrajectories = True
 
 
 K_grid = np.linspace(0.5 * p.K_SS, 1.5 * p.K_SS, n_K_grid)
-A_grid = np.linspace(-1.0 * p.A_SS, 1.5 * p.A_SS, n_A_grid)
+A_grid = np.linspace(0.5 * p.A_SS, 1.5* p.A_SS, n_A_grid)
+# A_grid = np.linspace(-1.0 * p.A_SS, 3.0* p.A_SS, n_A_grid)
+
+
 
 C_grid = np.linspace(0.1 * p.C_SS, 1.9 * p.C_SS, n_C_grid)
 L_grid = np.linspace(0.1 * p.L_SS, 1.9 * p.L_SS, n_L_grid)
 G_grid = np.linspace(0.1 * p.G_SS, 3.9 * p.G_SS, n_G_grid)
 A_Change_Toward_Low_grid = np.linspace(-0.1, 0.1 , n_A_Change_Toward_Low_grid) 
 
-# # Precomputation on the full grid
-# if DoPrecomputations:
-#     Y_grid, A_plus_grid, utility_grid_L, utility_grid_H = pre.precompute_grids(
-#         K_grid, A_grid, C_grid, L_grid, G_grid, f.utility, f.production
-#     )
-
-# Initial value function and policies (or load from disk)
-
-
-
-
-# print(A_Change_Toward_Low_grid)
-
-# print(A_Change_Toward_Low_grid[best_i_A_Change_Toward_Low_H]) 
-# print(best_i_C_L)
-
 plt.figure(1)
 plt.scatter(p.K_SS, p.V_SS, color="red")
-# Outer loop: update policies and values
+
+
+# ContingentOrNoRegret = "No Regret"
 
 # for ContingentOrNoRegret in ["No Regret"]:
 for ContingentOrNoRegret in ["No Regret","Contingent"]:
@@ -148,7 +138,7 @@ for ContingentOrNoRegret in ["No Regret","Contingent"]:
     i_A_SS = int(np.argmin(np.abs(A_grid - p.A_SS)))
 
 
-
+    # plt.show()
 
     if DoGraphSolutions:
         # Plot solution graphs (value and policies)
@@ -181,8 +171,11 @@ for ContingentOrNoRegret in ["No Regret","Contingent"]:
         )
 
     if DoGraphTrajectories:
-        K_trajectory, A_trajectory, C_trajectory, L_trajectory, G_trajectory, A_Change_Toward_Low_trajectory,Value_of_debt_trajectory, tax_labor_trajectory \
-        = compute_trajectories(K_initial, A_initial, Shock_trajectory,
+        K_trajectory, A_trajectory, C_trajectory, L_trajectory, G_trajectory, A_Change_Toward_Low_trajectory, \
+            Value_of_debt_trajectory, tax_labor_trajectory, tax_capital_trajectory, tax_debt_trajectory \
+        = compute_trajectories(K_initial, A_initial, C_minus_one,
+            Shock_trajectory,
+
             n_K_grid,
             n_A_grid,
             n_C_grid,
@@ -209,7 +202,9 @@ for ContingentOrNoRegret in ["No Regret","Contingent"]:
             best_i_G_H,
             best_i_A_Change_Toward_Low_H)
 
-        plot_trajectories(ContingentOrNoRegret,p.K_SS, p.B_SS, p.C_SS,p.L_SS, p.G_SS, p.tax_labor_SS, Shock_trajectory, K_trajectory, A_trajectory, C_trajectory, L_trajectory, G_trajectory, A_Change_Toward_Low_trajectory,Value_of_debt_trajectory, tax_labor_trajectory)
+        plot_trajectories(ContingentOrNoRegret,p.K_SS, p.B_SS, p.C_SS,p.L_SS, p.G_SS, p.tax_labor_SS, Shock_trajectory, K_trajectory, A_trajectory, \
+             C_trajectory, L_trajectory, G_trajectory, A_Change_Toward_Low_trajectory,Value_of_debt_trajectory, \
+                tax_labor_trajectory, tax_capital_trajectory, tax_debt_trajectory)
 
 
 

@@ -5,9 +5,11 @@ import os
 import matplotlib.pyplot as plt
 # from scipy.interpolate import RegularGridInterpolator
 
-import B_econparameters as p
+
 # from C_functions import f.interp_bilinear,utility,production
-import C_functions as f
+import B_functions as f
+import C_econparameters as p
+
 from numba import prange, njit
 
 # @njit
@@ -173,33 +175,34 @@ def update_policies_and_values(
                                 best_i_L_H_new[i_K, i_A] = i_L
                                 best_i_G_H_new[i_K, i_A] = i_G
                                 best_i_A_Change_Toward_Low_H_new[i_K, i_A] = i_A_Change_Toward_Low
-    for i_K in range(n_K_grid):
-        for i_A in range(n_A_grid - 2, -1, -1):
-            V_grid_L_new[i_K, i_A] =max(V_grid_L_new[i_K, i_A], V_grid_L_new[i_K, i_A + 1])
-            V_grid_H_new[i_K, i_A] =max(V_grid_H_new[i_K, i_A], V_grid_H_new[i_K, i_A + 1])
+                                
+    # for i_K in range(n_K_grid):
+    #     for i_A in range(n_A_grid - 2, -1, -1):
+    #         V_grid_L_new[i_K, i_A] =max(V_grid_L_new[i_K, i_A], V_grid_L_new[i_K, i_A + 1])
+    #         V_grid_H_new[i_K, i_A] =max(V_grid_H_new[i_K, i_A], V_grid_H_new[i_K, i_A + 1])
 
 
-    for i_K in range(n_K_grid):
-        for i_A in range(1,n_A_grid):
-            best_i_C_H_new[i_K, i_A]=min(best_i_C_H_new[i_K, i_A], best_i_C_H_new[i_K, i_A-1])
-            best_i_C_L_new[i_K, i_A]=min(best_i_C_L_new[i_K, i_A], best_i_C_L_new[i_K, i_A-1])
+    # for i_K in range(n_K_grid):
+    #     for i_A in range(1,n_A_grid):
+    #         best_i_C_H_new[i_K, i_A]=min(best_i_C_H_new[i_K, i_A], best_i_C_H_new[i_K, i_A-1])
+    #         best_i_C_L_new[i_K, i_A]=min(best_i_C_L_new[i_K, i_A], best_i_C_L_new[i_K, i_A-1])
             
-            best_i_L_H_new[i_K, i_A]=min(best_i_L_H_new[i_K, i_A], best_i_L_H_new[i_K, i_A-1])
-            best_i_L_L_new[i_K, i_A]=min(best_i_L_L_new[i_K, i_A], best_i_L_L_new[i_K, i_A-1])
+    #         best_i_L_H_new[i_K, i_A]=min(best_i_L_H_new[i_K, i_A], best_i_L_H_new[i_K, i_A-1])
+    #         best_i_L_L_new[i_K, i_A]=min(best_i_L_L_new[i_K, i_A], best_i_L_L_new[i_K, i_A-1])
 
-            best_i_G_H_new[i_K, i_A]=min(best_i_G_H_new[i_K, i_A], best_i_G_H_new[i_K, i_A-1])
-            best_i_G_L_new[i_K, i_A]=min(best_i_G_L_new[i_K, i_A], best_i_G_L_new[i_K, i_A-1])
+    #         best_i_G_H_new[i_K, i_A]=min(best_i_G_H_new[i_K, i_A], best_i_G_H_new[i_K, i_A-1])
+    #         best_i_G_L_new[i_K, i_A]=min(best_i_G_L_new[i_K, i_A], best_i_G_L_new[i_K, i_A-1])
 
-    for i_A in range(n_A_grid):
-        for i_K in range(1,n_K_grid):
-            V_grid_L_new[i_K, i_A] =max(V_grid_L_new[i_K, i_A], V_grid_L_new[i_K - 1, i_A])
-            V_grid_H_new[i_K, i_A] =max(V_grid_H_new[i_K, i_A], V_grid_H_new[i_K - 1, i_A])
+    # for i_A in range(n_A_grid):
+    #     for i_K in range(1,n_K_grid):
+    #         V_grid_L_new[i_K, i_A] =max(V_grid_L_new[i_K, i_A], V_grid_L_new[i_K - 1, i_A])
+    #         V_grid_H_new[i_K, i_A] =max(V_grid_H_new[i_K, i_A], V_grid_H_new[i_K - 1, i_A])
 
-            best_i_C_H_new[i_K, i_A]=max(best_i_C_H_new[i_K, i_A], best_i_C_H_new[i_K - 1, i_A])
-            best_i_C_L_new[i_K, i_A]=max(best_i_C_L_new[i_K, i_A], best_i_C_L_new[i_K - 1, i_A])
+    #         best_i_C_H_new[i_K, i_A]=max(best_i_C_H_new[i_K, i_A], best_i_C_H_new[i_K - 1, i_A])
+    #         best_i_C_L_new[i_K, i_A]=max(best_i_C_L_new[i_K, i_A], best_i_C_L_new[i_K - 1, i_A])
             
-            best_i_G_H_new[i_K, i_A]=max(best_i_G_H_new[i_K, i_A], best_i_G_H_new[i_K - 1, i_A])
-            best_i_G_L_new[i_K, i_A]=max(best_i_G_L_new[i_K, i_A], best_i_G_L_new[i_K - 1, i_A])
+    #         best_i_G_H_new[i_K, i_A]=max(best_i_G_H_new[i_K, i_A], best_i_G_H_new[i_K - 1, i_A])
+    #         best_i_G_L_new[i_K, i_A]=max(best_i_G_L_new[i_K, i_A], best_i_G_L_new[i_K - 1, i_A])
 
 
             
