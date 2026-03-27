@@ -48,7 +48,6 @@ def Value_of_debt(A, K, C, L, sigma, alpha, delta):
     return A*C**sigma -K*( alpha*K**(alpha-1) * L**(1-alpha) + (1-delta))
 
 
-
 @njit
 def tax_rate_labour_income(K,C,L,alpha,sigma,kappa,psi):
     return 1 -  kappa*L**(psi)/ ( C**(-sigma) *   (1-alpha)*K**alpha * L**(- alpha) )  

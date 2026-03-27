@@ -286,6 +286,6 @@ def plot_graphs_of_solutions(
 
     plt.tight_layout()
 
-    print("difference avec V_SS", p.V_SS - V_grid_L[i_K_SS, i_A_SS])   
+    # print("difference avec V_SS", p.V_SS - V_grid_L[i_K_SS, i_A_SS])   
     # print("difference avec A_plus_SS", p.A_SS - A_plus_policy_L_A[i_K_SS])
     

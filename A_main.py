@@ -22,18 +22,18 @@ n_A_Change_Toward_Low_grid = 1001
 
 # Iterations
 n_it = 10001
-n_it_V = 1000
+n_it_V = 1000   
 
 
-Shock_trajectory = np.concatenate([np.full(6, "Low"), np.full(4, "High"), np.full(21, "Low")])
+Shock_trajectory = np.concatenate([np.full(6, "Low"), np.full(4, "High"), np.full(16, "Low")])
 
 K_initial = p.K_SS
-A_initial = p.A_SS
+A_initial =  p.A_SS
 C_minus_one = p.C_SS
 
 
 DoBellmanloops = True
-# DoBellmanloops = False    
+DoBellmanloops = False    
 
 DoGraphSolutions = True
 # DoGraphSolutions = False
@@ -43,8 +43,9 @@ DoGraphTrajectories = True
 
 
 K_grid = np.linspace(0.5 * p.K_SS, 1.5 * p.K_SS, n_K_grid)
+# K_grid = np.linspace(0.9 * p.K_SS, 1.1 * p.K_SS, n_K_grid)
 A_grid = np.linspace(0.5 * p.A_SS, 1.5* p.A_SS, n_A_grid)
-# A_grid = np.linspace(-1.0 * p.A_SS, 3.0* p.A_SS, n_A_grid)
+# A_grid = np.linspace(-1.5 * p.A_SS, 3* p.A_SS, n_A_grid)
 
 
 
@@ -217,7 +218,7 @@ for ContingentOrNoRegret in ["No Regret","Contingent"]:
             print("Gain under No Regret (in Consumption Equivalent):", (np.exp((1-p.beta)*(V_RES-p.V_SS)) -1 ))
             print("")
         else:
-            print("Gain under No Regret (in Consumption Equivalent):", ((1-p.sigma)*(1-p.beta)*(V_RES-p.V_SS)/p.C_SS**(1-p.sigma))**(1/(1-p.sigma))-1)
+            print("Gain under No Regret (in Consumption Equivalent):", ((1-p.sigma)*(1-p.beta)*(V_RES-p.V_SS)/p.C_SS**(1-p.sigma)+1)**(1/(1-p.sigma))-1)
             print("")
 
     if ContingentOrNoRegret == "Contingent":
@@ -226,7 +227,7 @@ for ContingentOrNoRegret in ["No Regret","Contingent"]:
             print("Gain under Contingent (in Consumption Equivalent):", (np.exp((1-p.beta)*(V_RES-p.V_SS)) -1 ))
             print("")
         else:
-            print("Gain under Contingent (in Consumption Equivalent):", ((1-p.sigma)*(1-p.beta)*(V_RES-p.V_SS)/p.C_SS**(1-p.sigma))**(1/(1-p.sigma))-1)
+            print("Gain under Contingent (in Consumption Equivalent):", ((1-p.sigma)*(1-p.beta)*(V_RES-p.V_SS)/p.C_SS**(1-p.sigma)+1)**(1/(1-p.sigma))-1)
             print("")
 
 

@@ -232,7 +232,7 @@ def plot_trajectories(
                 T,
                 steady_state * np.ones(T_max),
                 linestyle="--",
-                label=label + " unshocked steady-state",
+                label=label + " non-contingent",
                 linewidth=0.8,
                 alpha=0.7,
                 color="black",
@@ -243,7 +243,7 @@ def plot_trajectories(
             ax.plot(
                 T,
                 trajectory,
-                label=label + " Contingent",
+                label=label + " 2nd Best",
                 marker="s",
                 markersize=15,
                 fillstyle="none",

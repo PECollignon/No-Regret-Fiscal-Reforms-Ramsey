@@ -105,15 +105,17 @@ def update_policies_and_values(
                         for i_A_Change_Toward_Low in range(start_L, end_L):
                             A_Change_Toward_Low = A_Change_Toward_Low_grid[i_A_Change_Toward_Low]
 
-                            # RHS = utility_grid_L[i_C, i_L, i_G] + p.beta * ( 
-                            #      p_LL*interp_V_L([K_plus, max(A_grid[0], A_plus+A_Change_Toward_Low/p_LL)])[0] + \
-                                 
-                            #      p_LH*interp_V_H([K_plus, max(A_grid[0], A_plus-A_Change_Toward_Low/p_LH)])[0] )
+
+                            # RHS = f.utility(C, L, G, p.sigma, p.kappa, p.psi, p.theta_L, p.xi) + p.beta * ( 
+                            #     p_LL*f.interp_bilinear(K_plus, max(A_grid[0], A_plus+A_Change_Toward_Low/p_LL), K_grid, A_grid, V_grid_L) + \
+                            #     p_LH*f.interp_bilinear(K_plus, max(A_grid[0], A_plus-A_Change_Toward_Low/p_LH), K_grid, A_grid, V_grid_H) )
+            
 
                             RHS = f.utility(C, L, G, p.sigma, p.kappa, p.psi, p.theta_L, p.xi) + p.beta * ( 
-                                p_LL*f.interp_bilinear(K_plus, max(A_grid[0], A_plus+A_Change_Toward_Low/p_LL), K_grid, A_grid, V_grid_L) + \
-                                p_LH*f.interp_bilinear(K_plus, max(A_grid[0], A_plus-A_Change_Toward_Low/p_LH), K_grid, A_grid, V_grid_H) )
+                                p_LL*f.interp_bilinear(K_plus,  A_plus+A_Change_Toward_Low/p_LL, K_grid, A_grid, V_grid_L) + \
+                                p_LH*f.interp_bilinear(K_plus,  A_plus-A_Change_Toward_Low/p_LH, K_grid, A_grid, V_grid_H) )
             
+
 
                             if RHS > RHS_max:
                                 RHS_max = RHS
@@ -163,10 +165,14 @@ def update_policies_and_values(
                         for i_A_Change_Toward_Low in range(start_H, end_H):
                             A_Change_Toward_Low = A_Change_Toward_Low_grid[i_A_Change_Toward_Low]
 
+                            # RHS = f.utility(C, L, G, p.sigma, p.kappa, p.psi, p.theta_H, p.xi) + p.beta * (  
+                            #      p_HL*f.interp_bilinear(K_plus, max(A_grid[0], A_plus+A_Change_Toward_Low/p_HL), K_grid, A_grid, V_grid_L)+ \
+                            #      p_HH*f.interp_bilinear(K_plus, max(A_grid[0], A_plus-A_Change_Toward_Low/p_HH), K_grid, A_grid, V_grid_H) )
+
                             RHS = f.utility(C, L, G, p.sigma, p.kappa, p.psi, p.theta_H, p.xi) + p.beta * (  
-                                 p_HL*f.interp_bilinear(K_plus, max(A_grid[0], A_plus+A_Change_Toward_Low/p_HL), K_grid, A_grid, V_grid_L)+ \
-                                 p_HH*f.interp_bilinear(K_plus, max(A_grid[0], A_plus-A_Change_Toward_Low/p_HH), K_grid, A_grid, V_grid_H) )
-                            
+                                 p_HL*f.interp_bilinear(K_plus,  A_plus+A_Change_Toward_Low/p_HL, K_grid, A_grid, V_grid_L)+ \
+                                 p_HH*f.interp_bilinear(K_plus,  A_plus-A_Change_Toward_Low/p_HH, K_grid, A_grid, V_grid_H) )
+                                                 
 
                             if RHS > RHS_max:
                                 RHS_max = RHS

@@ -5,6 +5,87 @@ import os
 import B_functions as f
 import C_econparameters as p
 
+
+
+
+
+
+import numpy as np
+from scipy.optimize import minimize
+
+production_simple = lambda K, L: f.production(K, L, p.alpha, p.delta)
+A_plus_simple = lambda A, C, L: f.A_plus(A, C, L, p.sigma, p.kappa, p.psi, p.beta)
+utility_simple = lambda C, L, G: f.utility(C, L, G, p.sigma, p.kappa, p.psi, p.theta_SS, p.xi)
+
+
+def maximize_static_utility(K, A):
+    """
+    For given state (K, A), finds (C, L, G) that maximize utility(C, L, G, ...)
+    subject to constraints that K and A are unchanged in the next period.
+    
+    Parameters
+    ----------
+    K : float
+        Capital stock at time t.
+    A : float
+        Macro variable at time t.
+    sigma, kappa, psi, theta, xi, alpha, delta, beta : floats
+        Model parameters.
+
+    Returns
+    -------
+    dict: {
+        "C": value of C,
+        "L": value of L,
+        "G": value of G,
+        "util": maximum utility found,
+        "success": optimizer success flag,
+        "message": optimizer message
+    }
+    """
+
+    # Constraint: K_next == K,  A_next == A
+    def constraint_eqs(x):
+        C, L, G = x
+        return [
+            production_simple(K, L) - C - G-0.99*K-0.01*p.K_SS,         # K remains unchanged
+            A_plus_simple(A, C, L) -0.99*A-0.01*p.A_SS                # A remains unchanged
+            # production_simple(K, L) - C - G-0.99*K-0.01*K_SS,         # K remains unchanged
+            # A_plus_simple(A, C, L) - A-0.99*A-0.01*A_SS                # A remains unchanged
+        ]
+
+    # Choose a guess near steady state if possible
+    # These SS values should exist in p (B_econparameters)
+    C_guess = 1.0    # rough guess
+    L_guess = 1.0
+    G_guess = 0.2 
+
+    x0 = np.array([C_guess, L_guess, G_guess])
+    bounds = [(1e-8, 3), (1e-8, 3), (1e-8, 3)]
+
+    # Set up the optimization (minimize negative utility for maximization)
+    opt = minimize(
+        lambda x: -utility_simple(x[0], x[1], x[2]),
+        x0,
+        bounds=bounds,
+        constraints={"type": "eq", "fun": constraint_eqs},
+        options={"ftol": 1e-9, "maxiter": 200}
+    )
+
+    C_opt, L_opt, G_opt = opt.x
+    # util_value = utility_simple(C_opt, L_opt, G_opt)
+
+    return C_opt, L_opt, G_opt
+
+
+
+C_optmized, L_optimized, G_optimized = maximize_static_utility(p.K_SS, p.A_SS)
+print("C_optmized, L_optimized, G_optimized", C_optmized, L_optimized, G_optimized)
+
+
+
+
+
 def load_or_create_initial_solutions(
 
     ContingentOrNoRegret,
@@ -91,7 +172,7 @@ def load_or_create_initial_solutions(
 
         for i_K, K in enumerate(K_grid):
             for i_A, A in enumerate(A_grid):
-                C, L, G = p.maximize_static_utility_same_KA(K, A)
+                C, L, G = maximize_static_utility(K, A)
                 # print("C, L, G", C, L, G)
 
                 V_grid_L[i_K, i_A] = f.utility(C, L, G, p.sigma, p.kappa, p.psi, p.theta_SS, p.xi)/(1-p.beta)
